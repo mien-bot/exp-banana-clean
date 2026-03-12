@@ -5,20 +5,20 @@ Format: highest priority first, small actionable tasks
 
 ## P0 - Safety and baseline
 
-- [ ] Add `.secrets.local` to `.gitignore`.
-- [ ] Create `.env.example` with required/optional vars and comments.
-- [ ] Install/configure `eslint` or remove broken lint script.
-- [ ] Remove `typescript.ignoreBuildErrors` from `next.config.mjs` after fixing errors.
-- [ ] Make font loading build-safe in restricted/offline environments.
+- [x] Add `.secrets.local` to `.gitignore`.
+- [x] Create `.env.example` with required/optional vars and comments.
+- [x] Install/configure `eslint` or remove broken lint script.
+- [x] Remove `typescript.ignoreBuildErrors` from `next.config.mjs` after fixing errors.
+- [x] Make font loading build-safe in restricted/offline environments.
 
 ## P1 - Backend skeleton and dependencies
 
-- [ ] Add backend deps: `@aws-sdk/client-s3`, `@vercel/blob`, `@vercel/postgres`.
-- [ ] Copy/adapt `lib/request-guards.ts`, `lib/session.ts`, `lib/redis.ts`, `lib/rate-limit.ts`.
-- [ ] Copy/adapt `lib/usage-meter.ts`, `lib/analysis-cache.ts`, `lib/storage.ts`, `lib/db.ts`.
-- [ ] Add `db/schema.ts`.
-- [ ] Add API routes: `/api/analyze`, `/api/generate`, `/api/projects`, `/api/projects/[id]`, `/api/usage`.
-- [ ] Run typecheck after each route addition.
+- [x] Add backend deps: `@aws-sdk/client-s3`, `@vercel/blob`, `@vercel/postgres`.
+- [x] Copy/adapt `lib/request-guards.ts`, `lib/session.ts`, `lib/redis.ts`, `lib/rate-limit.ts`.
+- [x] Copy/adapt `lib/usage-meter.ts`, `lib/analysis-cache.ts`, `lib/storage.ts`, `lib/db.ts`.
+- [x] Add `db/schema.ts`.
+- [x] Add API routes: `/api/analyze`, `/api/generate`, `/api/projects`, `/api/projects/[id]`, `/api/usage`.
+- [x] Run typecheck after each route addition.
 
 ## P2 - Upload and source image identity
 
@@ -82,4 +82,3 @@ Format: highest priority first, small actionable tasks
 - [ ] Verify R2 delivery URL and CORS behavior.
 - [ ] Add release checklist and rollback notes.
 - [ ] Run final end-to-end smoke test.
-
