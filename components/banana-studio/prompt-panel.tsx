@@ -25,6 +25,7 @@ interface PromptPanelProps {
   analysisData: AnalysisData | null
   onGenerate: (prompt: string, settings: GenerationSettings) => void
   isGenerating: boolean
+  error?: string | null
 }
 
 export interface GenerationSettings {
@@ -36,7 +37,7 @@ export interface GenerationSettings {
   promptAdherence: number
 }
 
-export function PromptPanel({ analysisData, onGenerate, isGenerating }: PromptPanelProps) {
+export function PromptPanel({ analysisData, onGenerate, isGenerating, error }: PromptPanelProps) {
   const [prompt, setPrompt] = useState("")
   const [selectedStyle, setSelectedStyle] = useState("Editorial Luxury")
   const [selectedRegions, setSelectedRegions] = useState<string[]>([])
@@ -171,6 +172,13 @@ export function PromptPanel({ analysisData, onGenerate, isGenerating }: PromptPa
           />
         </div>
       </div>
+
+      {/* Error Display */}
+      {error && (
+        <div className="mb-3 p-2 bg-destructive/10 border border-destructive/20 rounded-lg">
+          <p className="text-xs text-destructive text-center">{error}</p>
+        </div>
+      )}
 
       {/* Generate Button */}
       <motion.div className="pt-4 mt-auto">

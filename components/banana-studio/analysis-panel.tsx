@@ -25,9 +25,10 @@ export interface AnalysisData {
 interface AnalysisPanelProps {
   analysisData: AnalysisData | null
   isAnalyzing: boolean
+  error?: string | null
 }
 
-export function AnalysisPanel({ analysisData, isAnalyzing }: AnalysisPanelProps) {
+export function AnalysisPanel({ analysisData, isAnalyzing, error }: AnalysisPanelProps) {
   const [viewMode, setViewMode] = useState<"json" | "visual">("visual")
 
   return (
@@ -102,12 +103,25 @@ export function AnalysisPanel({ analysisData, isAnalyzing }: AnalysisPanelProps)
               exit={{ opacity: 0 }}
               className="h-full flex flex-col items-center justify-center text-center p-6"
             >
-              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted/50 border border-border/50 mb-4">
-                <Sparkles className="h-6 w-6 text-muted-foreground" />
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Upload an image to see AI-extracted properties
-              </p>
+              {error ? (
+                <>
+                  <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-destructive/10 border border-destructive/20 mb-4">
+                    <Sparkles className="h-6 w-6 text-destructive" />
+                  </div>
+                  <p className="text-sm text-destructive">
+                    {error}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted/50 border border-border/50 mb-4">
+                    <Sparkles className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Upload an image to see AI-extracted properties
+                  </p>
+                </>
+              )}
             </motion.div>
           ) : viewMode === "json" ? (
             <motion.div

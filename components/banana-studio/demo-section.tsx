@@ -8,12 +8,14 @@ import { PromptPanel, type GenerationSettings } from "./prompt-panel"
 
 interface DemoSectionProps {
   uploadedImage: string | null
-  onImageUpload: (url: string) => void
+  onImageUpload: (url: string, projectId?: string) => void
   onClearImage: () => void
   analysisData: AnalysisData | null
   isAnalyzing: boolean
+  analyzeError?: string | null
   onGenerate: (prompt: string, settings: GenerationSettings) => void
   isGenerating: boolean
+  generateError?: string | null
   demoRef: React.RefObject<HTMLElement | null>
 }
 
@@ -23,8 +25,10 @@ export function DemoSection({
   onClearImage,
   analysisData,
   isAnalyzing,
+  analyzeError,
   onGenerate,
   isGenerating,
+  generateError,
   demoRef,
 }: DemoSectionProps) {
   return (
@@ -78,6 +82,7 @@ export function DemoSection({
                   <AnalysisPanel
                     analysisData={analysisData}
                     isAnalyzing={isAnalyzing}
+                    error={analyzeError}
                   />
                 </div>
 
@@ -87,6 +92,7 @@ export function DemoSection({
                     analysisData={analysisData}
                     onGenerate={onGenerate}
                     isGenerating={isGenerating}
+                    error={generateError}
                   />
                 </div>
               </div>

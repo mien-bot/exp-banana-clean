@@ -7,16 +7,26 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 interface UploadPanelProps {
-  onImageUpload: (imageUrl: string) => void
+  onImageUpload: (imageUrl: string, projectId?: string) => void
   uploadedImage: string | null
   onClear: () => void
   isAnalyzing: boolean
+}
+
+interface UploadResponse {
+  success: boolean
+  assetId: string
+  url: string
+  contentType: string
+  sizeBytes: number
+  projectId: string
 }
 
 export function UploadPanel({ onImageUpload, uploadedImage, onClear, isAnalyzing }: UploadPanelProps) {
   const [isDragging, setIsDragging] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [isUploading, setIsUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -28,25 +38,57 @@ export function UploadPanel({ onImageUpload, uploadedImage, onClear, isAnalyzing
     setIsDragging(false)
   }, [])
 
-  const simulateUpload = useCallback((file: File) => {
+  const uploadToBackend = useCallback(async (file: File): Promise<UploadResponse | null> => {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    try {
+      const response = await fetch('/api/uploads/original', {
+        method: 'POST',
+        body: formData,
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Upload failed' }))
+        throw new Error(errorData.error || 'Upload failed')
+      }
+
+      return await response.json()
+    } catch (error) {
+      console.error('Upload error:', error)
+      throw error
+    }
+  }, [])
+
+  const handleUpload = useCallback(async (file: File) => {
     setIsUploading(true)
     setUploadProgress(0)
+    setUploadError(null)
 
-    // Simulate upload progress
-    const interval = setInterval(() => {
-      setUploadProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval)
-          setIsUploading(false)
-          // Create a mock URL (in real app, this would be the uploaded file URL)
-          const mockUrl = URL.createObjectURL(file)
-          onImageUpload(mockUrl)
-          return 100
-        }
-        return prev + 10
-      })
-    }, 100)
-  }, [onImageUpload])
+    try {
+      // Simulate initial progress
+      setUploadProgress(20)
+
+      const result = await uploadToBackend(file)
+      
+      setUploadProgress(100)
+      setIsUploading(false)
+
+      if (result && result.url) {
+        onImageUpload(result.url, result.projectId)
+      } else {
+        throw new Error('Invalid response from server')
+      }
+    } catch (error) {
+      setIsUploading(false)
+      setUploadProgress(0)
+      const errorMessage = error instanceof Error ? error.message : 'Upload failed'
+      setUploadError(errorMessage)
+      
+      // Clear error after 3 seconds
+      setTimeout(() => setUploadError(null), 3000)
+    }
+  }, [uploadToBackend, onImageUpload])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -54,16 +96,16 @@ export function UploadPanel({ onImageUpload, uploadedImage, onClear, isAnalyzing
     
     const files = e.dataTransfer.files
     if (files.length > 0 && files[0].type.startsWith("image/")) {
-      simulateUpload(files[0])
+      handleUpload(files[0])
     }
-  }, [simulateUpload])
+  }, [handleUpload])
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (files && files.length > 0) {
-      simulateUpload(files[0])
+      handleUpload(files[0])
     }
-  }, [simulateUpload])
+  }, [handleUpload])
 
   return (
     <div className="h-full flex flex-col">
@@ -128,6 +170,20 @@ export function UploadPanel({ onImageUpload, uploadedImage, onClear, isAnalyzing
                       initial={{ width: 0 }}
                       animate={{ width: `${uploadProgress}%` }}
                     />
+                  </div>
+                </div>
+              ) : uploadError ? (
+                <div className="flex flex-col items-center gap-3 p-6">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-destructive/10 border border-destructive/20">
+                    <X className="h-6 w-6 text-destructive" />
+                  </div>
+                  <div className="text-center">
+                    <p className="text-sm font-medium text-destructive">
+                      Upload failed
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {uploadError}
+                    </p>
                   </div>
                 </div>
               ) : (

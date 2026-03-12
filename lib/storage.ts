@@ -248,3 +248,36 @@ export async function uploadGeneratedDataUrl(params: {
   );
 }
 
+export async function uploadOriginalImage(params: {
+  projectId: string;
+  fileName: string;
+  contentType: string;
+  buffer: Buffer;
+}): Promise<UploadedBlob> {
+  const extension = inferExtension(params.contentType);
+  const timestamp = Date.now();
+  const sanitizedFileName = params.fileName.replace(/[^a-zA-Z0-9.-]/g, '_').slice(0, 50);
+  const pathname = `originals/${params.projectId}/${timestamp}-${sanitizedFileName}`;
+
+  const provider = resolveStorageProvider();
+  if (provider === 'cloudflare-r2') {
+    return uploadToR2({
+      pathname,
+      contentType: params.contentType,
+      buffer: params.buffer,
+    });
+  }
+
+  if (provider === 'vercel-blob') {
+    return uploadToVercelBlob({
+      pathname,
+      contentType: params.contentType,
+      buffer: params.buffer,
+    });
+  }
+
+  throw new Error(
+    'No storage provider configured. Set Cloudflare R2 vars or BLOB_READ_WRITE_TOKEN.'
+  );
+}
+

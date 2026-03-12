@@ -1,0 +1,181 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { motion, AnimatePresence } from "framer-motion"
+import { History, ImageIcon, Loader2, AlertCircle } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+
+interface ProjectRecord {
+  id: string
+  sessionId: string
+  title: string
+  createdAt: string
+}
+
+interface GenerationRecord {
+  id: string
+  projectId: string
+  analysisId: string | null
+  promptUsed: string
+  blobUrl: string
+  createdAt: string
+}
+
+interface ProjectSnapshot {
+  project: ProjectRecord
+  analyses: unknown[]
+  generations: GenerationRecord[]
+}
+
+interface HistoryPanelProps {
+  sessionId?: string
+  onSelectGeneration?: (generation: GenerationRecord) => void
+  currentProjectId?: string
+}
+
+export function HistoryPanel({ sessionId, onSelectGeneration, currentProjectId }: HistoryPanelProps) {
+  const [projects, setProjects] = useState<ProjectSnapshot[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isExpanded, setIsExpanded] = useState(true)
+
+  const fetchHistory = async () => {
+    if (!sessionId) {
+      // Use a temp session for demo
+      return
+    }
+
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const response = await fetch(`/api/projects?sessionId=${encodeURIComponent(sessionId)}`)
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Failed to fetch projects' }))
+        throw new Error(errorData.error || 'Failed to fetch projects')
+      }
+
+      const data = await response.json()
+      
+      // Fetch each project's details to get generations
+      const snapshots: ProjectSnapshot[] = []
+      for (const project of data.projects || []) {
+        try {
+          const detailResponse = await fetch(`/api/projects/${project.id}?sessionId=${encodeURIComponent(sessionId)}`)
+          if (detailResponse.ok) {
+            const snapshot = await detailResponse.json()
+            snapshots.push(snapshot)
+          }
+        } catch {
+          // Skip failed project fetches
+        }
+      }
+
+      setProjects(snapshots)
+    } catch (err) {
+      console.error('History fetch error:', err)
+      setError(err instanceof Error ? err.message : 'Failed to load history')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchHistory()
+  }, [sessionId])
+
+  // Group generations by project
+  const allGenerations = projects.flatMap(p => 
+    p.generations.map(g => ({ ...g, projectTitle: p.project.title }))
+  ).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+
+  return (
+    <div className="h-full flex flex-col">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+          <History className="h-4 w-4 text-primary" />
+          Generation History
+        </h3>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="h-7 px-2 text-muted-foreground"
+        >
+          {isExpanded ? 'Hide' : 'Show'}
+        </Button>
+      </div>
+
+      <AnimatePresence mode="wait">
+        {isExpanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="flex-1 overflow-hidden"
+          >
+            <div className="overflow-auto space-y-3 pr-2">
+              {isLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 text-primary animate-spin" />
+                </div>
+              ) : error ? (
+                <div className="flex flex-col items-center justify-center py-6 text-center">
+                  <AlertCircle className="h-6 w-6 text-destructive mb-2" />
+                  <p className="text-xs text-destructive">{error}</p>
+                </div>
+              ) : allGenerations.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <ImageIcon className="h-8 w-8 text-muted-foreground/50 mb-2" />
+                  <p className="text-xs text-muted-foreground">
+                    No generations yet
+                  </p>
+                  <p className="text-xs text-muted-foreground/70 mt-1">
+                    Upload and generate to see history
+                  </p>
+                </div>
+              ) : (
+                allGenerations.slice(0, 20).map((gen) => (
+                  <button
+                    key={gen.id}
+                    onClick={() => onSelectGeneration?.(gen)}
+                    className={cn(
+                      "w-full p-2 rounded-lg border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors text-left",
+                      currentProjectId === gen.projectId && "ring-2 ring-primary/50"
+                    )}
+                  >
+                    <div className="flex gap-3">
+                      <div className="w-16 h-16 rounded-md overflow-hidden bg-muted flex-shrink-0">
+                        <img
+                          src={gen.blobUrl}
+                          alt="Generated"
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none'
+                          }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-foreground truncate">
+                          {gen.projectTitle}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate mt-0.5">
+                          {gen.promptUsed.slice(0, 50)}...
+                        </p>
+                        <p className="text-xs text-muted-foreground/70 mt-1">
+                          {new Date(gen.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
