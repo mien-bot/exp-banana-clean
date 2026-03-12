@@ -309,7 +309,11 @@ function ImageCard({
             />
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <ImageIcon className="h-8 w-8 text-muted-foreground/30" />
+        </div>
+      )}
       <div className="absolute bottom-3 left-3 px-2 py-1 bg-background/80 backdrop-blur-sm rounded text-xs font-medium">
         {label}
       </div>

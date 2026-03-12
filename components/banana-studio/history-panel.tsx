@@ -118,8 +118,17 @@ export function HistoryPanel({ sessionId, onSelectGeneration, currentProjectId }
           >
             <div className="overflow-auto space-y-3 pr-2">
               {isLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 text-primary animate-spin" />
+                <div className="space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="flex gap-3 p-2">
+                      <div className="w-16 h-16 rounded-md bg-muted/50 animate-pulse" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 w-24 bg-muted/50 rounded animate-pulse" />
+                        <div className="h-3 w-32 bg-muted/50 rounded animate-pulse" />
+                        <div className="h-2 w-16 bg-muted/50 rounded animate-pulse" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : error ? (
                 <div className="flex flex-col items-center justify-center py-6 text-center">
