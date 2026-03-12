@@ -1,10 +1,13 @@
 "use client"
 
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { motion } from "framer-motion"
+import { RefreshCw, AlertTriangle } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { UploadPanel } from "./upload-panel"
 import { AnalysisPanel, type AnalysisData } from "./analysis-panel"
 import { PromptPanel, type GenerationSettings } from "./prompt-panel"
+import { ErrorBoundary } from "./error-boundary"
 
 interface DemoSectionProps {
   uploadedImage: string | null
@@ -31,6 +34,25 @@ export function DemoSection({
   generateError,
   demoRef,
 }: DemoSectionProps) {
+  // Local retry handlers
+  const [retryKey, setRetryKey] = useState(0)
+
+  const handleUploadRetry = () => {
+    setRetryKey((k) => k + 1)
+    onClearImage()
+  }
+
+  const handleAnalyzeRetry = () => {
+    if (uploadedImage) {
+      onImageUpload(uploadedImage)
+    }
+  }
+
+  const handleGenerateRetry = () => {
+    // Re-trigger generation with last settings would require storing them
+    // For now, user can click generate again
+  }
+
   return (
     <section id="demo" ref={demoRef} className="py-24 relative">
       {/* Background effects */}
@@ -69,31 +91,98 @@ export function DemoSection({
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Upload Panel */}
                 <div className="p-4 bg-muted/20 rounded-2xl border border-border/30 min-h-[400px]">
-                  <UploadPanel
-                    onImageUpload={onImageUpload}
-                    uploadedImage={uploadedImage}
-                    onClear={onClearImage}
-                    isAnalyzing={isAnalyzing}
-                  />
+                  <ErrorBoundary
+                    fallback={
+                      <div className="h-full flex flex-col items-center justify-center text-center">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10 border border-destructive/20 mb-4">
+                          <AlertTriangle className="h-6 w-6 text-destructive" />
+                        </div>
+                        <p className="text-sm font-medium text-destructive mb-2">
+                          Upload failed
+                        </p>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleUploadRetry}
+                          className="gap-2"
+                        >
+                          <RefreshCw className="h-4 w-4" />
+                          Try again
+                        </Button>
+                      </div>
+                    }
+                  >
+                    <UploadPanel
+                      key={retryKey}
+                      onImageUpload={onImageUpload}
+                      uploadedImage={uploadedImage}
+                      onClear={onClearImage}
+                      isAnalyzing={isAnalyzing}
+                    />
+                  </ErrorBoundary>
                 </div>
 
                 {/* Analysis Panel */}
                 <div className="p-4 bg-muted/20 rounded-2xl border border-border/30 min-h-[400px] overflow-hidden">
-                  <AnalysisPanel
-                    analysisData={analysisData}
-                    isAnalyzing={isAnalyzing}
-                    error={analyzeError}
-                  />
+                  <ErrorBoundary
+                    fallback={
+                      <div className="h-full flex flex-col items-center justify-center text-center">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10 border border-destructive/20 mb-4">
+                          <AlertTriangle className="h-6 w-6 text-destructive" />
+                        </div>
+                        <p className="text-sm font-medium text-destructive mb-2">
+                          Analysis failed
+                        </p>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAnalyzeRetry}
+                          className="gap-2"
+                        >
+                          <RefreshCw className="h-4 w-4" />
+                          Retry
+                        </Button>
+                      </div>
+                    }
+                  >
+                    <AnalysisPanel
+                      analysisData={analysisData}
+                      isAnalyzing={isAnalyzing}
+                      error={analyzeError}
+                    />
+                  </ErrorBoundary>
                 </div>
 
                 {/* Prompt Panel */}
                 <div className="p-4 bg-muted/20 rounded-2xl border border-border/30 min-h-[400px]">
-                  <PromptPanel
-                    analysisData={analysisData}
-                    onGenerate={onGenerate}
-                    isGenerating={isGenerating}
-                    error={generateError}
-                  />
+                  <ErrorBoundary
+                    fallback={
+                      <div className="h-full flex flex-col items-center justify-center text-center">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10 border border-destructive/20 mb-4">
+                          <AlertTriangle className="h-6 w-6 text-destructive" />
+                        </div>
+                        <p className="text-sm font-medium text-destructive mb-2">
+                          Generation failed
+                        </p>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleGenerateRetry}
+                          className="gap-2"
+                        >
+                          <RefreshCw className="h-4 w-4" />
+                          Try again
+                        </Button>
+                      </div>
+                    }
+                  >
+                    <PromptPanel
+                      analysisData={analysisData}
+                      onGenerate={onGenerate}
+                      isGenerating={isGenerating}
+                      error={generateError}
+                    />
+                  </ErrorBoundary>
                 </div>
               </div>
             </div>

@@ -8,6 +8,7 @@ import { OutputPanel } from "@/components/banana-studio/output-panel"
 import { HistoryPanel } from "@/components/banana-studio/history-panel"
 import { WorkflowSection } from "@/components/banana-studio/workflow-section"
 import { Footer } from "@/components/banana-studio/footer"
+import { ErrorBoundary } from "@/components/banana-studio/error-boundary"
 import type { AnalysisData } from "@/components/banana-studio/analysis-panel"
 import type { GenerationSettings } from "@/components/banana-studio/prompt-panel"
 import { motion } from "framer-motion"
@@ -255,14 +256,16 @@ export default function BananaStudioPage() {
               <div className="relative">
                 <div className="absolute -inset-1 bg-gradient-to-r from-accent/20 via-primary/20 to-accent/20 rounded-3xl blur-lg opacity-50" />
                 <div className="relative bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-6 shadow-2xl">
-                  <OutputPanel
-                    originalImage={uploadedImage}
-                    generatedImage={generatedImage}
-                    isGenerating={isGenerating}
-                    generationPhase={generationPhase}
-                    settings={currentSettings}
-                    prompt={currentPrompt}
-                  />
+                  <ErrorBoundary>
+                    <OutputPanel
+                      originalImage={uploadedImage}
+                      generatedImage={generatedImage}
+                      isGenerating={isGenerating}
+                      generationPhase={generationPhase}
+                      settings={currentSettings}
+                      prompt={currentPrompt}
+                    />
+                  </ErrorBoundary>
                 </div>
               </div>
             </motion.div>
@@ -281,11 +284,13 @@ export default function BananaStudioPage() {
               <div className="relative">
                 <div className="absolute -inset-1 bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 rounded-3xl blur-lg opacity-30" />
                 <div className="relative bg-card/60 backdrop-blur-xl border border-border/30 rounded-3xl p-6 shadow-xl">
-                  <HistoryPanel
-                    sessionId={sessionId}
-                    onSelectGeneration={handleSelectHistoryGeneration}
-                    currentProjectId={projectId}
-                  />
+                  <ErrorBoundary>
+                    <HistoryPanel
+                      sessionId={sessionId}
+                      onSelectGeneration={handleSelectHistoryGeneration}
+                      currentProjectId={projectId}
+                    />
+                  </ErrorBoundary>
                 </div>
               </div>
             </motion.div>
