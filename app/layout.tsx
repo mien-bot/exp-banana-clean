@@ -3,7 +3,7 @@ import { Analytics } from '@vercel/analytics/react'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Banana Studio - AI Image Transformation',
+  title: 'exb - AI Image Transformation',
   description: 'Transform images with structured AI editing. Upload, analyze, and guide transformations with prompts and controls.',
   generator: 'v0.app',
   icons: {

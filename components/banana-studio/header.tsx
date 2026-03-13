@@ -47,9 +47,9 @@ export function Header() {
             whileHover={{ scale: 1.02 }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="exb logo" className="h-9 w-9 rounded-lg" />
-            <span className="text-lg font-semibold text-foreground">
-              Banana Studio
+            <img src="/logo.png" alt="exb logo" className="h-14 w-14" />
+            <span className="text-lg font-semibold text-yellow-400">
+              exb
             </span>
           </motion.div>
 

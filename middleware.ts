@@ -32,7 +32,7 @@ function loginPage() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login - Banana Studio</title>
+  <title>Login - exb</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -84,7 +84,7 @@ function loginPage() {
 </head>
 <body>
   <div class="card">
-    <h1>Banana Studio</h1>
+    <h1>exb</h1>
     <p>Enter password to continue</p>
     <p class="error" id="error">Incorrect password</p>
     <form id="form">
