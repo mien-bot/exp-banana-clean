@@ -30,7 +30,6 @@ interface PromptPanelProps {
 
 export interface GenerationSettings {
   style: string
-  selectedRegions: string[]
   preserveGeometry: boolean
   stylizationStrength: number
   materialRealism: number
@@ -40,7 +39,6 @@ export interface GenerationSettings {
 export function PromptPanel({ analysisData, onGenerate, isGenerating, error }: PromptPanelProps) {
   const [prompt, setPrompt] = useState("")
   const [selectedStyle, setSelectedStyle] = useState("Editorial Luxury")
-  const [selectedRegions, setSelectedRegions] = useState<string[]>([])
   const [preserveGeometry, setPreserveGeometry] = useState(true)
   const [stylizationStrength, setStylizationStrength] = useState([70])
   const [materialRealism, setMaterialRealism] = useState([85])
@@ -51,20 +49,11 @@ export function PromptPanel({ analysisData, onGenerate, isGenerating, error }: P
   const handleGenerate = () => {
     onGenerate(prompt, {
       style: selectedStyle,
-      selectedRegions,
       preserveGeometry,
       stylizationStrength: stylizationStrength[0],
       materialRealism: materialRealism[0],
       promptAdherence: promptAdherence[0],
     })
-  }
-
-  const toggleRegion = (region: string) => {
-    setSelectedRegions((prev) =>
-      prev.includes(region)
-        ? prev.filter((r) => r !== region)
-        : [...prev, region]
-    )
   }
 
   return (
@@ -115,31 +104,6 @@ export function PromptPanel({ analysisData, onGenerate, isGenerating, error }: P
             ))}
           </div>
         </div>
-
-        {/* Editable Regions */}
-        {analysisData && (
-          <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground uppercase tracking-wide">
-              Regions to Edit
-            </Label>
-            <div className="flex flex-wrap gap-2">
-              {analysisData.editable_regions.map((region) => (
-                <button
-                  key={region}
-                  onClick={() => toggleRegion(region)}
-                  className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-medium transition-all",
-                    selectedRegions.includes(region)
-                      ? "bg-accent text-accent-foreground shadow-lg shadow-accent/20"
-                      : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground border border-border/50"
-                  )}
-                >
-                  {region}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Toggles */}
         <div className="flex items-center justify-between py-2">

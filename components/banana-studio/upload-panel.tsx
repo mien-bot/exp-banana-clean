@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 interface UploadPanelProps {
-  onImageUpload: (imageUrl: string, projectId?: string) => void
+  onImageUpload: (imageUrl: string, dataUrl: string, projectId?: string) => void
   uploadedImage: string | null
   onClear: () => void
   isAnalyzing: boolean
@@ -60,35 +60,39 @@ export function UploadPanel({ onImageUpload, uploadedImage, onClear, isAnalyzing
     }
   }, [])
 
+  const readFileAsDataUrl = useCallback((file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onloadend = () => resolve(reader.result as string)
+      reader.onerror = reject
+      reader.readAsDataURL(file)
+    })
+  }, [])
+
   const handleUpload = useCallback(async (file: File) => {
     setIsUploading(true)
     setUploadProgress(0)
     setUploadError(null)
 
     try {
-      // Simulate initial progress
       setUploadProgress(20)
 
-      const result = await uploadToBackend(file)
-      
+      const dataUrl = await readFileAsDataUrl(file)
       setUploadProgress(100)
       setIsUploading(false)
 
-      if (result && result.url) {
-        onImageUpload(result.url, result.projectId)
-      } else {
-        throw new Error('Invalid response from server')
-      }
+      // Use local data URL directly — no backend upload needed for analyze/generate
+      onImageUpload(dataUrl, dataUrl)
     } catch (error) {
       setIsUploading(false)
       setUploadProgress(0)
       const errorMessage = error instanceof Error ? error.message : 'Upload failed'
       setUploadError(errorMessage)
-      
+
       // Clear error after 3 seconds
       setTimeout(() => setUploadError(null), 3000)
     }
-  }, [uploadToBackend, onImageUpload])
+  }, [uploadToBackend, readFileAsDataUrl, onImageUpload])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()

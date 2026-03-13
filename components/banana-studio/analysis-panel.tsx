@@ -7,19 +7,19 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 export interface AnalysisData {
-  subject: string
-  environment: string
-  lighting: string
-  materials: string[]
-  composition: string
-  camera_angle: string
-  depth: string
-  dominant_colors: string[]
-  texture: string
-  mood: string
-  style_reference: string
-  editable_regions: string[]
-  preservation_notes: string[]
+  schema_version: string
+  summary_prompt: string
+  prompt: string
+  categories: {
+    style: string[]
+    building_type: string
+    materials: string[]
+    lighting: string
+    camera_angle: string
+    color_palette: string[]
+    complexity: number
+  }
+  confidence: Record<string, number>
 }
 
 interface AnalysisPanelProps {
@@ -157,48 +157,33 @@ export function AnalysisPanel({ analysisData, isAnalyzing, error }: AnalysisPane
               exit={{ opacity: 0 }}
               className="h-full overflow-auto space-y-4 pr-2"
             >
-              <PropertyItem label="Subject" value={analysisData.subject} />
-              <PropertyItem label="Environment" value={analysisData.environment} />
-              <PropertyItem label="Lighting" value={analysisData.lighting} />
-              <PropertyItem label="Composition" value={analysisData.composition} />
-              <PropertyItem label="Camera Angle" value={analysisData.camera_angle} />
-              <PropertyItem label="Depth" value={analysisData.depth} />
-              <PropertyItem label="Texture" value={analysisData.texture} />
-              <PropertyItem label="Mood" value={analysisData.mood} />
-              <PropertyItem label="Style Reference" value={analysisData.style_reference} />
-              
-              <div className="space-y-2">
-                <label className="text-xs text-muted-foreground uppercase tracking-wide">Materials</label>
-                <div className="flex flex-wrap gap-2">
-                  {analysisData.materials.map((material, i) => (
-                    <span key={i} className="px-2 py-1 bg-muted/50 rounded-md text-xs text-foreground border border-border/50">
-                      {material}
-                    </span>
-                  ))}
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground uppercase tracking-wide">Summary Prompt</label>
+                <p className="text-sm text-foreground leading-relaxed">{analysisData.summary_prompt}</p>
+              </div>
+
+              <PropertyItem label="Building Type" value={analysisData.categories.building_type} />
+              <PropertyItem label="Lighting" value={analysisData.categories.lighting} />
+              <PropertyItem label="Camera Angle" value={analysisData.categories.camera_angle} />
+
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground uppercase tracking-wide">Complexity</label>
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary rounded-full transition-all"
+                      style={{ width: `${Math.round(analysisData.categories.complexity * 100)}%` }}
+                    />
+                  </div>
+                  <span className="text-xs text-foreground font-medium">
+                    {Math.round(analysisData.categories.complexity * 100)}%
+                  </span>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs text-muted-foreground uppercase tracking-wide">Dominant Colors</label>
-                <div className="flex flex-wrap gap-2">
-                  {analysisData.dominant_colors.map((color, i) => (
-                    <span key={i} className="px-2 py-1 bg-primary/10 rounded-md text-xs text-primary border border-primary/20">
-                      {color}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs text-muted-foreground uppercase tracking-wide">Editable Regions</label>
-                <div className="flex flex-wrap gap-2">
-                  {analysisData.editable_regions.map((region, i) => (
-                    <span key={i} className="px-2 py-1 bg-accent/10 rounded-md text-xs text-accent border border-accent/20">
-                      {region}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              <TagList label="Style" items={analysisData.categories.style} className="bg-muted/50 text-foreground border-border/50" />
+              <TagList label="Materials" items={analysisData.categories.materials} className="bg-muted/50 text-foreground border-border/50" />
+              <TagList label="Color Palette" items={analysisData.categories.color_palette} className="bg-primary/10 text-primary border-primary/20" />
             </motion.div>
           )}
         </AnimatePresence>
@@ -212,6 +197,21 @@ function PropertyItem({ label, value }: { label: string; value: string }) {
     <div className="space-y-1">
       <label className="text-xs text-muted-foreground uppercase tracking-wide">{label}</label>
       <p className="text-sm text-foreground">{value}</p>
+    </div>
+  )
+}
+
+function TagList({ label, items, className }: { label: string; items: string[]; className: string }) {
+  return (
+    <div className="space-y-2">
+      <label className="text-xs text-muted-foreground uppercase tracking-wide">{label}</label>
+      <div className="flex flex-wrap gap-2">
+        {items.map((item, i) => (
+          <span key={i} className={`px-2 py-1 rounded-md text-xs border ${className}`}>
+            {item}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }

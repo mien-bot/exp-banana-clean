@@ -15,13 +15,6 @@ import { motion } from "framer-motion"
 
 type GenerationPhase = "idle" | "sending" | "applying" | "rendering" | "complete"
 
-interface AnalyzeResponse {
-  success: boolean
-  analysis: AnalysisData
-  assetId?: string
-  cacheHit?: boolean
-}
-
 interface GenerateResponse {
   imageUrl: string
   promptUsed: string
@@ -57,6 +50,7 @@ export default function BananaStudioPage() {
   
   // State
   const [uploadedImage, setUploadedImage] = useState<string | null>(null)
+  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null)
   const [projectId, setProjectId] = useState<string | undefined>(undefined)
   const [analysisData, setAnalysisData] = useState<AnalysisData | null>(null)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
@@ -72,7 +66,7 @@ export default function BananaStudioPage() {
     demoRef.current?.scrollIntoView({ behavior: "smooth" })
   }, [])
 
-  const analyzeImage = useCallback(async (imageUrl: string, projId?: string) => {
+  const analyzeImage = useCallback(async (dataUrl: string, projId?: string) => {
     setIsAnalyzing(true)
     setAnalyzeError(null)
 
@@ -83,7 +77,7 @@ export default function BananaStudioPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          imageUrl,
+          image: dataUrl,
           projectId: projId,
         }),
       })
@@ -93,13 +87,10 @@ export default function BananaStudioPage() {
         throw new Error(errorData.error || 'Analysis failed')
       }
 
-      const data: AnalyzeResponse = await response.json()
+      const data = await response.json()
 
-      if (data.success && data.analysis) {
-        setAnalysisData(data.analysis)
-        if (data.assetId) {
-          setProjectId(projId)
-        }
+      if (data.summary_prompt) {
+        setAnalysisData(data as AnalysisData)
       } else {
         throw new Error('Invalid response from analysis endpoint')
       }
@@ -112,19 +103,21 @@ export default function BananaStudioPage() {
     }
   }, [])
 
-  const handleImageUpload = useCallback((imageUrl: string, projId?: string) => {
+  const handleImageUpload = useCallback((imageUrl: string, dataUrl: string, projId?: string) => {
     setUploadedImage(imageUrl)
+    setImageDataUrl(dataUrl)
     setAnalysisData(null)
     setGeneratedImage(null)
     setAnalyzeError(null)
     setGenerateError(null)
-    
-    // Start analysis
-    analyzeImage(imageUrl, projId)
+
+    // Start analysis using the base64 data URL
+    analyzeImage(dataUrl, projId)
   }, [analyzeImage])
 
   const handleClearImage = useCallback(() => {
     setUploadedImage(null)
+    setImageDataUrl(null)
     setProjectId(undefined)
     setAnalysisData(null)
     setGeneratedImage(null)
@@ -135,31 +128,8 @@ export default function BananaStudioPage() {
     setGenerateError(null)
   }, [])
 
-  // Helper to convert a URL to data URL
-  const urlToDataUrl = useCallback(async (url: string): Promise<string> => {
-    // If it's already a data URL, return it
-    if (url.startsWith('data:')) {
-      return url
-    }
-
-    // Fetch the image and convert to data URL
-    try {
-      const response = await fetch(url)
-      const blob = await response.blob()
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onloadend = () => resolve(reader.result as string)
-        reader.onerror = reject
-        reader.readAsDataURL(blob)
-      })
-    } catch {
-      // If fetch fails, return the original URL (the backend might handle it)
-      return url
-    }
-  }, [])
-
   const generateImage = useCallback(async (prompt: string, settings: GenerationSettings) => {
-    if (!uploadedImage) {
+    if (!imageDataUrl) {
       setGenerateError('No image uploaded')
       return
     }
@@ -171,9 +141,6 @@ export default function BananaStudioPage() {
     setGenerationPhase("sending")
 
     try {
-      // Convert uploaded image to data URL for the API
-      const imageDataUrl = await urlToDataUrl(uploadedImage)
-
       setGenerationPhase("applying")
 
       const response = await fetch('/api/generate', {
@@ -184,7 +151,7 @@ export default function BananaStudioPage() {
         body: JSON.stringify({
           image: imageDataUrl,
           prompt,
-          projectId: projectId || undefined,
+          analysis: analysisData,
         }),
       })
 
@@ -212,7 +179,7 @@ export default function BananaStudioPage() {
     } finally {
       setIsGenerating(false)
     }
-  }, [uploadedImage, projectId, urlToDataUrl])
+  }, [imageDataUrl, analysisData])
 
   const handleGenerate = useCallback((prompt: string, settings: GenerationSettings) => {
     // Use the real API instead of simulation
@@ -233,6 +200,7 @@ export default function BananaStudioPage() {
         
         <DemoSection
           uploadedImage={uploadedImage}
+          imageDataUrl={imageDataUrl}
           onImageUpload={handleImageUpload}
           onClearImage={handleClearImage}
           analysisData={analysisData}

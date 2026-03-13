@@ -22,8 +22,8 @@ import {
 } from '@/lib/storage';
 import { consumeDailyUsage, type UsageDecision } from '@/lib/usage-meter';
 
-// Use gemini-2.0-flash-preview-05-20 for image generation (native image output)
-const IMAGE_MODEL = 'gemini-2.0-flash-preview-05-20';
+// Use gemini-2.5-flash-image for image generation (native image output)
+const IMAGE_MODEL = 'gemini-2.5-flash-image';
 
 const GENERATE_RATE_LIMIT_PER_MINUTE = parsePositiveIntegerEnv(
   'GENERATE_RATE_LIMIT_PER_MINUTE',

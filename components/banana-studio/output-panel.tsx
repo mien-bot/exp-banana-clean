@@ -257,17 +257,10 @@ export function OutputPanel({
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     {prompt || "No custom prompt provided"}
                   </p>
-                  {settings.selectedRegions.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {settings.selectedRegions.map((region) => (
-                        <span
-                          key={region}
-                          className="px-2 py-0.5 bg-accent/10 text-accent text-xs rounded border border-accent/20"
-                        >
-                          {region}
-                        </span>
-                      ))}
-                    </div>
+                  {settings.style && (
+                    <span className="inline-block px-2 py-0.5 bg-accent/10 text-accent text-xs rounded border border-accent/20">
+                      {settings.style}
+                    </span>
                   )}
                 </div>
               </motion.div>

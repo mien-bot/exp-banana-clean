@@ -11,7 +11,8 @@ import { ErrorBoundary } from "./error-boundary"
 
 interface DemoSectionProps {
   uploadedImage: string | null
-  onImageUpload: (url: string, projectId?: string) => void
+  imageDataUrl: string | null
+  onImageUpload: (url: string, dataUrl: string, projectId?: string) => void
   onClearImage: () => void
   analysisData: AnalysisData | null
   isAnalyzing: boolean
@@ -24,6 +25,7 @@ interface DemoSectionProps {
 
 export function DemoSection({
   uploadedImage,
+  imageDataUrl,
   onImageUpload,
   onClearImage,
   analysisData,
@@ -43,8 +45,8 @@ export function DemoSection({
   }
 
   const handleAnalyzeRetry = () => {
-    if (uploadedImage) {
-      onImageUpload(uploadedImage)
+    if (uploadedImage && imageDataUrl) {
+      onImageUpload(uploadedImage, imageDataUrl)
     }
   }
 
