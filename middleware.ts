@@ -85,7 +85,7 @@ function loginPage() {
 <body>
   <div class="card">
     <h1>exp-banana</h1>
-    <p>transform with EXP Banana</p>
+    <p>access EXB</p>
     <p class="error" id="error">Incorrect password</p>
     <form id="form">
       <input type="password" id="password" placeholder="Password" autocomplete="current-password" autofocus />

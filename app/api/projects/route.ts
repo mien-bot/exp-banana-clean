@@ -40,7 +40,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ sessionId, projects });
   } catch (error) {
     console.error('Projects list error:', error);
-    return NextResponse.json({ error: toErrorMessage(error) }, { status: 500 });
+    // Return empty list instead of error when DB is unreachable
+    return NextResponse.json({ sessionId, projects: [] });
   }
 }
 

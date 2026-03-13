@@ -159,7 +159,7 @@ export function PromptPanel({ analysisData, onGenerate, isGenerating, error }: P
           ) : (
             <>
               <Sparkles className="mr-2 h-4 w-4" />
-              Generate with Nano Banana
+              Generate with EXB
             </>
           )}
         </Button>

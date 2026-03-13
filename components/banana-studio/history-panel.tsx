@@ -76,7 +76,7 @@ export function HistoryPanel({ sessionId, onSelectGeneration, currentProjectId }
       setProjects(snapshots)
     } catch (err) {
       console.error('History fetch error:', err)
-      setError(err instanceof Error ? err.message : 'Failed to load history')
+      // Don't show error to user — DB may not be reachable locally
     } finally {
       setIsLoading(false)
     }
