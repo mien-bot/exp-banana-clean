@@ -25,7 +25,7 @@ import {
 import { getSessionIdFromRequest, normalizeIdentifier } from '@/lib/session';
 import { consumeDailyUsage, type UsageDecision } from '@/lib/usage-meter';
 
-// Use gemini-2.5-flash for vision analysis (fast, free tier)
+// Use gemini-2.5-flash for vision analysis (2.0-flash lacks image analysis capability)
 const VISION_MODEL = 'gemini-2.5-flash';
 const MAX_OUTPUT_TOKENS = 1200;
 
@@ -145,6 +145,7 @@ Required response schema:
     "lighting": "lighting condition",
     "camera_angle": "camera framing or angle",
     "color_palette": ["color 1", "color 2"],
+    "spatial_elements": ["floor: polished concrete", "walls: white plaster", "ceiling: exposed beams", "windows: floor-to-ceiling glass"],
     "complexity": 0.0
   },
   "confidence": {
@@ -155,6 +156,7 @@ Required response schema:
     "lighting": 0.0,
     "camera_angle": 0.0,
     "color_palette": 0.0,
+    "spatial_elements": 0.0,
     "complexity": 0.0
   }
 }
@@ -162,7 +164,8 @@ Required response schema:
 Rules:
 - Return only JSON with no markdown or extra keys.
 - Use 0..1 for complexity and confidence fields.
-- Keep arrays concise and relevant to architecture.`;
+- Keep arrays concise and relevant to architecture.
+- spatial_elements: describe the key surfaces and architectural components visible (floor, walls, ceiling, windows, doors, columns, stairs, furniture, fixtures). Format each as "element: description".`;
 }
 
 function toApiResponse(analysis: AnalysisResult) {
@@ -516,7 +519,7 @@ export async function POST(request: Request) {
       });
 
       return NextResponse.json(
-        { error: 'Analysis model did not return valid JSON.' },
+        { error: 'Analysis model did not return valid JSON, but you can still prompt!' },
         { status: 500 }
       );
     }

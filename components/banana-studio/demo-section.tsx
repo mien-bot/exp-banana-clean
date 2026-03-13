@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { motion } from "framer-motion"
 import { RefreshCw, AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,7 @@ import { ErrorBoundary } from "./error-boundary"
 interface DemoSectionProps {
   uploadedImage: string | null
   imageDataUrl: string | null
-  onImageUpload: (url: string, dataUrl: string, projectId?: string) => void
+  onImageUpload: (url: string, dataUrl: string, projectId?: string, dimensions?: { width: number; height: number }) => void
   onClearImage: () => void
   analysisData: AnalysisData | null
   isAnalyzing: boolean
@@ -83,14 +83,14 @@ export function DemoSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.2 }}
+          className="space-y-6"
         >
-          {/* Main workflow panels */}
+          {/* Upload + Analysis row */}
           <div className="relative">
-            {/* Glowing border effect */}
             <div className="absolute -inset-1 bg-gradient-to-r from-primary/30 via-accent/30 to-primary/30 rounded-3xl blur-lg opacity-50" />
-            
+
             <div className="relative bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-6 shadow-2xl">
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Upload Panel */}
                 <div className="p-4 bg-muted/20 rounded-2xl border border-border/30 min-h-[400px]">
                   <ErrorBoundary
@@ -125,7 +125,7 @@ export function DemoSection({
                 </div>
 
                 {/* Analysis Panel */}
-                <div className="p-4 bg-muted/20 rounded-2xl border border-border/30 min-h-[400px] overflow-hidden">
+                <div className="p-4 bg-muted/20 rounded-2xl border border-border/30 min-h-[400px] max-h-[700px] overflow-hidden">
                   <ErrorBoundary
                     fallback={
                       <div className="h-full flex flex-col items-center justify-center text-center">
@@ -154,39 +154,44 @@ export function DemoSection({
                     />
                   </ErrorBoundary>
                 </div>
-
-                {/* Prompt Panel */}
-                <div className="p-4 bg-muted/20 rounded-2xl border border-border/30 min-h-[400px]">
-                  <ErrorBoundary
-                    fallback={
-                      <div className="h-full flex flex-col items-center justify-center text-center">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10 border border-destructive/20 mb-4">
-                          <AlertTriangle className="h-6 w-6 text-destructive" />
-                        </div>
-                        <p className="text-sm font-medium text-destructive mb-2">
-                          Generation failed
-                        </p>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleGenerateRetry}
-                          className="gap-2"
-                        >
-                          <RefreshCw className="h-4 w-4" />
-                          Try again
-                        </Button>
-                      </div>
-                    }
-                  >
-                    <PromptPanel
-                      analysisData={analysisData}
-                      onGenerate={onGenerate}
-                      isGenerating={isGenerating}
-                      error={generateError}
-                    />
-                  </ErrorBoundary>
-                </div>
               </div>
+            </div>
+          </div>
+
+          {/* Prompt Controls — full width below */}
+          <div className="relative">
+            <div className="absolute -inset-1 bg-gradient-to-r from-accent/20 via-primary/20 to-accent/20 rounded-3xl blur-lg opacity-40" />
+
+            <div className="relative bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-6 shadow-2xl">
+              <ErrorBoundary
+                fallback={
+                  <div className="h-full flex flex-col items-center justify-center text-center py-8">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10 border border-destructive/20 mb-4">
+                      <AlertTriangle className="h-6 w-6 text-destructive" />
+                    </div>
+                    <p className="text-sm font-medium text-destructive mb-2">
+                      Generation failed
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleGenerateRetry}
+                      className="gap-2"
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                      Try again
+                    </Button>
+                  </div>
+                }
+              >
+                <PromptPanel
+                  analysisData={analysisData}
+                  hasImage={Boolean(uploadedImage)}
+                  onGenerate={onGenerate}
+                  isGenerating={isGenerating}
+                  error={generateError}
+                />
+              </ErrorBoundary>
             </div>
           </div>
         </motion.div>

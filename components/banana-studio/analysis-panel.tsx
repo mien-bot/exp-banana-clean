@@ -17,6 +17,7 @@ export interface AnalysisData {
     lighting: string
     camera_angle: string
     color_palette: string[]
+    spatial_elements?: string[]
     complexity: number
   }
   confidence: Record<string, number>
@@ -105,12 +106,25 @@ export function AnalysisPanel({ analysisData, isAnalyzing, error }: AnalysisPane
             >
               {error ? (
                 <>
-                  <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-destructive/10 border border-destructive/20 mb-4">
-                    <Sparkles className="h-6 w-6 text-destructive" />
-                  </div>
-                  <p className="text-sm text-destructive">
-                    {error}
-                  </p>
+                  {error.includes('but you can still prompt') ? (
+                    <>
+                      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 mb-4">
+                        <Sparkles className="h-6 w-6 text-blue-500" />
+                      </div>
+                      <p className="text-sm text-blue-500">
+                        {error}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-destructive/10 border border-destructive/20 mb-4">
+                        <Sparkles className="h-6 w-6 text-destructive" />
+                      </div>
+                      <p className="text-sm text-destructive">
+                        {error}
+                      </p>
+                    </>
+                  )}
                 </>
               ) : (
                 <>
@@ -131,7 +145,7 @@ export function AnalysisPanel({ analysisData, isAnalyzing, error }: AnalysisPane
               exit={{ opacity: 0 }}
               className="h-full overflow-auto"
             >
-              <pre className="p-4 bg-muted/30 rounded-xl text-xs font-mono overflow-auto h-full border border-border/50">
+              <pre className="p-4 bg-muted/30 rounded-xl text-xs font-mono overflow-auto max-h-full border border-border/50">
                 <code className="text-foreground/80">
                   {JSON.stringify(analysisData, null, 2).split('\n').map((line, i) => (
                     <div key={i} className="leading-relaxed">
@@ -155,7 +169,7 @@ export function AnalysisPanel({ analysisData, isAnalyzing, error }: AnalysisPane
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="h-full overflow-auto space-y-4 pr-2"
+              className="h-full max-h-full overflow-auto space-y-4 pr-2"
             >
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground uppercase tracking-wide">Summary Prompt</label>

@@ -6,7 +6,7 @@ import {
   isDatabaseConfigured,
   recordUsageEvent,
 } from '@/lib/db';
-import { buildArchitecturePrompt } from '@/lib/prompt-builder';
+import { buildArchitecturePrompt, type PromptSettings, type ElementOverrides } from '@/lib/prompt-builder';
 import {
   extractRequestIdentity,
   enforceRateLimit,
@@ -55,6 +55,64 @@ const GENERATE_DAILY_CAP_PER_IDENTITY = parsePositiveIntegerEnv(
   0,
   50000
 );
+
+const ALLOWED_OVERRIDE_KEYS = new Set<keyof ElementOverrides>([
+  'building_type',
+  'materials',
+  'lighting',
+  'color_palette',
+  'spatial_elements',
+]);
+
+const MAX_OVERRIDE_CHARS = 400;
+
+function parsePromptSettings(value: unknown): PromptSettings {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return {};
+  }
+
+  const raw = value as Record<string, unknown>;
+  const settings: PromptSettings = {};
+
+  // Clamp sliders to 0-100
+  if (typeof raw.stylizationStrength === 'number' && Number.isFinite(raw.stylizationStrength)) {
+    settings.stylizationStrength = Math.max(0, Math.min(100, raw.stylizationStrength));
+  }
+  if (typeof raw.materialRealism === 'number' && Number.isFinite(raw.materialRealism)) {
+    settings.materialRealism = Math.max(0, Math.min(100, raw.materialRealism));
+  }
+  if (typeof raw.promptAdherence === 'number' && Number.isFinite(raw.promptAdherence)) {
+    settings.promptAdherence = Math.max(0, Math.min(100, raw.promptAdherence));
+  }
+  if (typeof raw.preserveGeometry === 'boolean') {
+    settings.preserveGeometry = raw.preserveGeometry;
+  }
+  if (typeof raw.preserveView === 'boolean') {
+    settings.preserveView = raw.preserveView;
+  }
+  if (typeof raw.stylePreset === 'string' && raw.stylePreset.trim()) {
+    settings.stylePreset = raw.stylePreset.trim().slice(0, MAX_OVERRIDE_CHARS);
+  }
+
+  // Parse element overrides — only allow known keys, truncate values
+  if (typeof raw.elementOverrides === 'object' && raw.elementOverrides !== null && !Array.isArray(raw.elementOverrides)) {
+    const overrides: ElementOverrides = {};
+    const rawOverrides = raw.elementOverrides as Record<string, unknown>;
+    for (const key of Object.keys(rawOverrides)) {
+      if (ALLOWED_OVERRIDE_KEYS.has(key as keyof ElementOverrides) && typeof rawOverrides[key] === 'string') {
+        const trimmed = (rawOverrides[key] as string).trim().slice(0, MAX_OVERRIDE_CHARS);
+        if (trimmed) {
+          overrides[key as keyof ElementOverrides] = trimmed;
+        }
+      }
+    }
+    if (Object.keys(overrides).length > 0) {
+      settings.elementOverrides = overrides;
+    }
+  }
+
+  return settings;
+}
 
 function normalizePrompt(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -225,6 +283,7 @@ export async function POST(request: Request) {
     const rawPrompt = clampPrompt(normalizePrompt(bodyRecord?.prompt), GENERATE_MAX_PROMPT_CHARS);
     let finalPrompt = rawPrompt;
     const hasAnalysisPayload = bodyRecord?.analysis !== undefined;
+    const promptSettings = parsePromptSettings(bodyRecord?.settings);
 
     if (hasAnalysisPayload) {
       const parsed = parseAnalysisResult(bodyRecord?.analysis);
@@ -254,9 +313,10 @@ export async function POST(request: Request) {
         userPrompt: rawPrompt,
         summaryPrompt: parsed.value.summary_prompt,
         categories: parsed.value.categories,
+        settings: promptSettings,
       });
     } else {
-      finalPrompt = buildArchitecturePrompt({ userPrompt: rawPrompt });
+      finalPrompt = buildArchitecturePrompt({ userPrompt: rawPrompt, settings: promptSettings });
     }
 
     if (!rawPrompt && !hasAnalysisPayload) {
@@ -349,6 +409,10 @@ export async function POST(request: Request) {
       ];
     }
 
+    const generationConfig: Record<string, unknown> = {
+      responseModalities: ['image', 'text'],
+    };
+
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent?key=${apiKey}`,
       {
@@ -358,9 +422,7 @@ export async function POST(request: Request) {
         },
         body: JSON.stringify({
           contents,
-          generationConfig: {
-            responseModalities: ['image', 'text'],
-          },
+          generationConfig,
         }),
       }
     );

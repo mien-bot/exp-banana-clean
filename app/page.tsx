@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useCallback, useEffect } from "react"
+import { useState, useRef, useCallback } from "react"
 import { Header } from "@/components/banana-studio/header"
 import { Hero } from "@/components/banana-studio/hero"
 import { DemoSection } from "@/components/banana-studio/demo-section"
@@ -36,7 +36,8 @@ interface GenerationRecord {
 
 export default function BananaStudioPage() {
   const demoRef = useRef<HTMLElement>(null)
-  
+  const projectPromiseRef = useRef<Promise<string | undefined> | null>(null)
+
   // Generate a session ID for history tracking
   const [sessionId] = useState(() => {
     const stored = typeof window !== 'undefined' ? localStorage.getItem('nanobanana-session') : null
@@ -47,7 +48,7 @@ export default function BananaStudioPage() {
     }
     return newId
   })
-  
+
   // State
   const [uploadedImage, setUploadedImage] = useState<string | null>(null)
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null)
@@ -61,10 +62,28 @@ export default function BananaStudioPage() {
   const [currentSettings, setCurrentSettings] = useState<GenerationSettings | null>(null)
   const [currentPrompt, setCurrentPrompt] = useState("")
   const [generateError, setGenerateError] = useState<string | null>(null)
+  const [historyKey, setHistoryKey] = useState(0)
 
   const scrollToDemo = useCallback(() => {
     demoRef.current?.scrollIntoView({ behavior: "smooth" })
   }, [])
+
+  const createProjectForSession = useCallback(async (): Promise<string | undefined> => {
+    try {
+      const response = await fetch('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, title: 'Untitled Project' }),
+      })
+      if (response.ok) {
+        const data = await response.json()
+        return data.project?.id
+      }
+    } catch (err) {
+      console.error('Project creation failed:', err)
+    }
+    return undefined
+  }, [sessionId])
 
   const analyzeImage = useCallback(async (dataUrl: string, projId?: string) => {
     setIsAnalyzing(true)
@@ -79,6 +98,7 @@ export default function BananaStudioPage() {
         body: JSON.stringify({
           image: dataUrl,
           projectId: projId,
+          sessionId,
         }),
       })
 
@@ -101,9 +121,9 @@ export default function BananaStudioPage() {
     } finally {
       setIsAnalyzing(false)
     }
-  }, [])
+  }, [sessionId])
 
-  const handleImageUpload = useCallback((imageUrl: string, dataUrl: string, projId?: string) => {
+  const handleImageUpload = useCallback(async (imageUrl: string, dataUrl: string, projId?: string, dimensions?: { width: number; height: number }) => {
     setUploadedImage(imageUrl)
     setImageDataUrl(dataUrl)
     setAnalysisData(null)
@@ -111,9 +131,21 @@ export default function BananaStudioPage() {
     setAnalyzeError(null)
     setGenerateError(null)
 
-    // Start analysis using the base64 data URL
+    // Start analysis immediately — don't wait for project creation
     analyzeImage(dataUrl, projId)
-  }, [analyzeImage])
+
+    // Create project in parallel so it's ready by the time user generates
+    if (!projId) {
+      const promise = createProjectForSession().then((newId) => {
+        if (newId) setProjectId(newId)
+        return newId
+      })
+      projectPromiseRef.current = promise
+    } else {
+      setProjectId(projId)
+      projectPromiseRef.current = Promise.resolve(projId)
+    }
+  }, [analyzeImage, createProjectForSession])
 
   const handleClearImage = useCallback(() => {
     setUploadedImage(null)
@@ -141,6 +173,12 @@ export default function BananaStudioPage() {
     setGenerationPhase("sending")
 
     try {
+      // Ensure project is created before generating (await the in-flight promise)
+      let resolvedProjectId = projectId
+      if (!resolvedProjectId && projectPromiseRef.current) {
+        resolvedProjectId = await projectPromiseRef.current
+      }
+
       setGenerationPhase("applying")
 
       const response = await fetch('/api/generate', {
@@ -151,7 +189,18 @@ export default function BananaStudioPage() {
         body: JSON.stringify({
           image: imageDataUrl,
           prompt,
-          analysis: analysisData,
+          ...(analysisData ? { analysis: analysisData } : {}),
+          projectId: resolvedProjectId,
+          sessionId,
+          settings: {
+            elementOverrides: settings.elementOverrides,
+            stylizationStrength: settings.stylizationStrength,
+            materialRealism: settings.materialRealism,
+            promptAdherence: settings.promptAdherence,
+            preserveGeometry: settings.preserveGeometry,
+            preserveView: settings.preserveView,
+            stylePreset: settings.style,
+          },
         }),
       })
 
@@ -171,6 +220,9 @@ export default function BananaStudioPage() {
       }
 
       setGenerationPhase("complete")
+
+      // Refresh history after successful generation
+      setHistoryKey((k) => k + 1)
     } catch (error) {
       console.error('Generate error:', error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to generate image'
@@ -179,10 +231,9 @@ export default function BananaStudioPage() {
     } finally {
       setIsGenerating(false)
     }
-  }, [imageDataUrl, analysisData])
+  }, [imageDataUrl, analysisData, projectId, sessionId])
 
   const handleGenerate = useCallback((prompt: string, settings: GenerationSettings) => {
-    // Use the real API instead of simulation
     generateImage(prompt, settings)
   }, [generateImage])
 
@@ -197,7 +248,7 @@ export default function BananaStudioPage() {
       <Header />
       <main>
         <Hero onUploadClick={scrollToDemo} />
-        
+
         <DemoSection
           uploadedImage={uploadedImage}
           imageDataUrl={imageDataUrl}
@@ -212,33 +263,34 @@ export default function BananaStudioPage() {
           demoRef={demoRef}
         />
 
-        {/* Output Section */}
-        <section className="pb-24 relative">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-            >
-              <div className="relative">
-                <div className="absolute -inset-1 bg-gradient-to-r from-accent/20 via-primary/20 to-accent/20 rounded-3xl blur-lg opacity-50" />
-                <div className="relative bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-6 shadow-2xl">
-                  <ErrorBoundary>
-                    <OutputPanel
-                      originalImage={uploadedImage}
-                      generatedImage={generatedImage}
-                      isGenerating={isGenerating}
-                      generationPhase={generationPhase}
-                      settings={currentSettings}
-                      prompt={currentPrompt}
-                    />
-                  </ErrorBoundary>
+        {/* Output Section — inline */}
+        {(isGenerating || generatedImage) && (
+          <section className="py-12 relative">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+              >
+                <div className="relative">
+                  <div className="absolute -inset-1 bg-gradient-to-r from-accent/20 via-primary/20 to-accent/20 rounded-3xl blur-lg opacity-50" />
+                  <div className="relative bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-6 shadow-2xl">
+                    <ErrorBoundary>
+                      <OutputPanel
+                        originalImage={uploadedImage}
+                        generatedImage={generatedImage}
+                        isGenerating={isGenerating}
+                        generationPhase={generationPhase}
+                        settings={currentSettings}
+                        prompt={currentPrompt}
+                      />
+                    </ErrorBoundary>
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          </div>
-        </section>
+              </motion.div>
+            </div>
+          </section>
+        )}
 
         {/* History Section */}
         <section className="pb-24 relative">
@@ -254,6 +306,7 @@ export default function BananaStudioPage() {
                 <div className="relative bg-card/60 backdrop-blur-xl border border-border/30 rounded-3xl p-6 shadow-xl">
                   <ErrorBoundary>
                     <HistoryPanel
+                      key={historyKey}
                       sessionId={sessionId}
                       onSelectGeneration={handleSelectHistoryGeneration}
                       currentProjectId={projectId}

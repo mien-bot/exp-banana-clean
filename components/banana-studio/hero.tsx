@@ -103,9 +103,9 @@ export function Hero({ onUploadClick }: HeroProps) {
                 {/* Before image */}
                 <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-muted/50">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img 
-                    src="/sample-living-room.jpg" 
-                    alt="Original living room" 
+                  <img
+                    src="/sample-before.jpg"
+                    alt="Original architectural render"
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute bottom-2 left-2 px-2 py-1 bg-background/80 backdrop-blur-sm rounded text-xs font-medium">
@@ -117,9 +117,10 @@ export function Hero({ onUploadClick }: HeroProps) {
                 <div className="relative rounded-lg overflow-hidden bg-muted/30 p-3 font-mono text-xs text-muted-foreground">
                   <div className="space-y-1">
                     <div><span className="text-primary">{'{'}</span></div>
-                    <div className="pl-3"><span className="text-accent">{'"subject"'}</span>: <span className="text-foreground/70">{'"modern living room"'}</span>,</div>
-                    <div className="pl-3"><span className="text-accent">{'"lighting"'}</span>: <span className="text-foreground/70">{'"soft natural"'}</span>,</div>
-                    <div className="pl-3"><span className="text-accent">{'"mood"'}</span>: <span className="text-foreground/70">{'"calm, upscale"'}</span>,</div>
+                    <div className="pl-3"><span className="text-accent">{'"building_type"'}</span>: <span className="text-foreground/70">{'"commercial complex"'}</span>,</div>
+                    <div className="pl-3"><span className="text-accent">{'"lighting"'}</span>: <span className="text-foreground/70">{'"overcast daylight"'}</span>,</div>
+                    <div className="pl-3"><span className="text-accent">{'"materials"'}</span>: <span className="text-foreground/70">{'"glass, timber, stone"'}</span>,</div>
+                    <div className="pl-3"><span className="text-accent">{'"camera_angle"'}</span>: <span className="text-foreground/70">{'"aerial perspective"'}</span>,</div>
                     <div className="pl-3 text-muted-foreground/50">...</div>
                     <div><span className="text-primary">{'}'}</span></div>
                   </div>
@@ -131,13 +132,11 @@ export function Hero({ onUploadClick }: HeroProps) {
                 {/* After image */}
                 <div className="relative aspect-[4/3] rounded-lg overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img 
-                    src="/sample-living-room.jpg" 
-                    alt="Transformed living room" 
+                  <img
+                    src="/sample-after.png"
+                    alt="Transformed architectural render"
                     className="w-full h-full object-cover"
-                    style={{ filter: 'saturate(1.2) contrast(1.1) brightness(1.05)' }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-accent/10 mix-blend-overlay" />
                   <div className="absolute bottom-2 left-2 px-2 py-1 bg-background/80 backdrop-blur-sm rounded text-xs font-medium">
                     After
                   </div>

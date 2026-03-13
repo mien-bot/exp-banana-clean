@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 interface UploadPanelProps {
-  onImageUpload: (imageUrl: string, dataUrl: string, projectId?: string) => void
+  onImageUpload: (imageUrl: string, dataUrl: string, projectId?: string, dimensions?: { width: number; height: number }) => void
   uploadedImage: string | null
   onClear: () => void
   isAnalyzing: boolean
@@ -60,7 +60,7 @@ export function UploadPanel({ onImageUpload, uploadedImage, onClear, isAnalyzing
     }
   }, [])
 
-  const readFileAsDataUrl = useCallback((file: File): Promise<string> => {
+  const readFileAsDataUrl = useCallback((file: File): Promise<{ dataUrl: string; width: number; height: number }> => {
     return new Promise((resolve, reject) => {
       const img = new Image()
       img.onload = () => {
@@ -78,7 +78,7 @@ export function UploadPanel({ onImageUpload, uploadedImage, onClear, isAnalyzing
         const ctx = canvas.getContext('2d')
         if (!ctx) { reject(new Error('Canvas not supported')); return }
         ctx.drawImage(img, 0, 0, width, height)
-        resolve(canvas.toDataURL('image/jpeg', 0.85))
+        resolve({ dataUrl: canvas.toDataURL('image/jpeg', 0.85), width, height })
       }
       img.onerror = () => reject(new Error('Failed to load image'))
       img.src = URL.createObjectURL(file)
@@ -93,12 +93,12 @@ export function UploadPanel({ onImageUpload, uploadedImage, onClear, isAnalyzing
     try {
       setUploadProgress(20)
 
-      const dataUrl = await readFileAsDataUrl(file)
+      const result = await readFileAsDataUrl(file)
       setUploadProgress(100)
       setIsUploading(false)
 
       // Use local data URL directly — no backend upload needed for analyze/generate
-      onImageUpload(dataUrl, dataUrl)
+      onImageUpload(result.dataUrl, result.dataUrl, undefined, { width: result.width, height: result.height })
     } catch (error) {
       setIsUploading(false)
       setUploadProgress(0)
@@ -239,7 +239,7 @@ export function UploadPanel({ onImageUpload, uploadedImage, onClear, isAnalyzing
               <img
                 src={uploadedImage}
                 alt="Uploaded preview"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
               {isAnalyzing && (
                 <motion.div

@@ -1,4 +1,4 @@
-export const ANALYSIS_SCHEMA_VERSION = '1.0.0';
+export const ANALYSIS_SCHEMA_VERSION = '1.1.0';
 
 export const ANALYSIS_CONFIDENCE_KEYS = [
   'summary_prompt',
@@ -8,6 +8,7 @@ export const ANALYSIS_CONFIDENCE_KEYS = [
   'lighting',
   'camera_angle',
   'color_palette',
+  'spatial_elements',
   'complexity',
 ] as const;
 
@@ -20,6 +21,7 @@ export interface AnalysisCategories {
   lighting: string;
   camera_angle: string;
   color_palette: string[];
+  spatial_elements?: string[];
   complexity: number;
 }
 
@@ -134,6 +136,7 @@ function parseCategories(value: unknown): AnalysisCategories | null {
   const lighting = parseNonEmptyString(value.lighting);
   const cameraAngle = parseNonEmptyString(value.camera_angle);
   const colorPalette = parseStringArray(value.color_palette);
+  const spatialElements = parseStringArray(value.spatial_elements);
   const complexity = parseComplexity(value.complexity);
 
   if (
@@ -148,7 +151,7 @@ function parseCategories(value: unknown): AnalysisCategories | null {
     return null;
   }
 
-  return {
+  const result: AnalysisCategories = {
     style,
     building_type: buildingType,
     materials,
@@ -157,6 +160,12 @@ function parseCategories(value: unknown): AnalysisCategories | null {
     color_palette: colorPalette,
     complexity,
   };
+
+  if (spatialElements) {
+    result.spatial_elements = spatialElements;
+  }
+
+  return result;
 }
 
 export function parseAnalysisResult(input: unknown): ParseAnalysisResult {

@@ -1,26 +1,8 @@
 <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <style>
-    @media (prefers-color-scheme: light) {
-      .background { fill: black; }
-      .foreground { fill: white; }
-    }
-    @media (prefers-color-scheme: dark) {
-      .background { fill: white; }
-      .foreground { fill: black; }
-    }
-  </style>
-  <g clip-path="url(#clip0_7960_43945)">
-    <rect class="background" width="180" height="180" rx="37" />
-    <g style="transform: scale(95%); transform-origin: center">
-      <path class="foreground"
-        d="M101.141 53H136.632C151.023 53 162.689 64.6662 162.689 79.0573V112.904H148.112V79.0573C148.112 78.7105 148.098 78.3662 148.072 78.0251L112.581 112.898C112.701 112.902 112.821 112.904 112.941 112.904H148.112V126.672H112.941C98.5504 126.672 86.5638 114.891 86.5638 100.5V66.7434H101.141V100.5C101.141 101.15 101.191 101.792 101.289 102.422L137.56 66.7816C137.255 66.7563 136.945 66.7434 136.632 66.7434H101.141V53Z" />
-      <path class="foreground"
-        d="M65.2926 124.136L14 66.7372H34.6355L64.7495 100.436V66.7372H80.1365V118.47C80.1365 126.278 70.4953 129.958 65.2926 124.136Z" />
-    </g>
+  <rect width="180" height="180" rx="37" fill="#FBBF24"/>
+  <g transform="translate(20, 15) scale(0.78)">
+    <path d="M155 45c-5-15-18-25-35-30-12-3-25-1-37 5C71 26 62 36 56 48c-8 16-12 34-13 52-1 12 0 24 3 35 2 8 6 15 13 20 5 4 12 6 18 5 8-1 15-6 20-12 8-10 13-22 17-34 5-16 9-33 15-49 4-10 10-19 18-26 3-2 6-4 10-4" stroke="#92400E" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M70 25c-10 8-17 19-22 31-7 17-11 35-14 53-2 12-2 24 1 36 2 7 5 13 11 17 4 3 10 5 15 4 7-1 13-5 17-11 7-9 11-20 15-31 5-15 9-30 14-45 4-11 10-21 19-29" stroke="#D97706" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <path d="M140 30c4 3 7 7 9 12 3 8 3 17 1 25-3 12-9 23-15 34-8 14-17 27-24 42-4 9-7 19-7 29 0 4 1 7 3 10" stroke="#92400E" stroke-width="6" stroke-linecap="round" fill="none"/>
   </g>
-  <defs>
-    <clipPath id="clip0_7960_43945">
-      <rect width="180" height="180" fill="white" />
-    </clipPath>
-  </defs>
 </svg>
