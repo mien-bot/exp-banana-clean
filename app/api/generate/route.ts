@@ -451,112 +451,40 @@ export async function POST(request: Request) {
     let persistedGenerationId: string | null = null;
     let finalImageUrl = imageUrl;
 
-    if (projectId) {
-      if (!isDatabaseConfigured()) {
-        await recordUsageEvent({
-          dayKey: usage.dayKey,
-          scope: 'generate',
-          eventType: 'persist_error',
-          identity,
-          sessionId,
-          projectId,
-          analysisId,
-          statusCode: 500,
-          reason: 'database_not_configured',
-          tokensIn: tokenMetrics.tokensIn,
-          tokensOut: tokenMetrics.tokensOut,
+    // Upload generated image to R2 if storage is configured (no DB required)
+    const generationId = crypto.randomUUID();
+    if (isStorageConfigured()) {
+      try {
+        const upload = await uploadGeneratedDataUrl({
+          projectId: projectId || 'anonymous',
+          generationId,
+          dataUrl: imageUrl,
         });
-
-        return NextResponse.json(
-          { error: 'Database not configured. Add POSTGRES_URL to persist generation.' },
-          { status: 500 }
-        );
+        finalImageUrl = upload.url;
+      } catch (uploadErr) {
+        // Non-blocking: fall back to base64 data URL if upload fails
+        console.error('R2 upload failed, using data URL:', uploadErr);
       }
+    }
 
-      if (!isStorageConfigured()) {
-        await recordUsageEvent({
-          dayKey: usage.dayKey,
-          scope: 'generate',
-          eventType: 'persist_error',
-          identity,
-          sessionId,
-          projectId,
-          analysisId,
-          statusCode: 500,
-          reason: 'storage_not_configured',
-          tokensIn: tokenMetrics.tokensIn,
-          tokensOut: tokenMetrics.tokensOut,
-        });
-
-        return NextResponse.json(
-          {
-            error:
-              'Storage not configured. Add Cloudflare R2 env vars or BLOB_READ_WRITE_TOKEN to persist generation.',
-          },
-          { status: 500 }
-        );
+    // Optionally persist to database if both projectId and Postgres are available
+    if (projectId && isDatabaseConfigured() && sessionId) {
+      try {
+        const project = await getProjectByIdForSession(projectId, sessionId);
+        if (project) {
+          const saved = await createGeneration({
+            id: generationId,
+            projectId,
+            analysisId,
+            promptUsed: finalPrompt,
+            blobUrl: finalImageUrl,
+          });
+          persistedGenerationId = saved.id;
+        }
+      } catch (dbErr) {
+        // Non-blocking: skip DB persistence if it fails
+        console.error('DB persist failed:', dbErr);
       }
-
-      if (!sessionId) {
-        await recordUsageEvent({
-          dayKey: usage.dayKey,
-          scope: 'generate',
-          eventType: 'validation_error',
-          identity,
-          sessionId,
-          projectId,
-          analysisId,
-          statusCode: 400,
-          reason: 'missing_session_id_for_project',
-          tokensIn: tokenMetrics.tokensIn,
-          tokensOut: tokenMetrics.tokensOut,
-        });
-
-        return NextResponse.json(
-          {
-            error:
-              'sessionId is required when projectId is provided (body.sessionId, query ?sessionId=, or x-session-id header).',
-          },
-          { status: 400 }
-        );
-      }
-
-      const project = await getProjectByIdForSession(projectId, sessionId);
-      if (!project) {
-        await recordUsageEvent({
-          dayKey: usage.dayKey,
-          scope: 'generate',
-          eventType: 'persist_error',
-          identity,
-          sessionId,
-          projectId,
-          analysisId,
-          statusCode: 404,
-          reason: 'project_not_found',
-          tokensIn: tokenMetrics.tokensIn,
-          tokensOut: tokenMetrics.tokensOut,
-        });
-
-        return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
-      }
-
-      const generationId = crypto.randomUUID();
-      const upload = await uploadGeneratedDataUrl({
-        projectId,
-        generationId,
-        dataUrl: imageUrl,
-      });
-
-      const saved = await createGeneration({
-        id: generationId,
-        projectId,
-        analysisId,
-        promptUsed: finalPrompt,
-        blobUrl: upload.url,
-      });
-
-      persistedGenerationId = saved.id;
-      finalImageUrl = saved.blobUrl;
     }
 
     await recordUsageEvent({
