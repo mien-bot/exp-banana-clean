@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-const SITE_PASSWORD = process.env.SITE_PASSWORD || 'ianliu';
+const SITE_PASSWORD = process.env.SITE_PASSWORD || 'ian';
 const COOKIE_NAME = 'site-auth';
 
 export async function POST(request: Request) {

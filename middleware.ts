@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const SITE_PASSWORD = process.env.SITE_PASSWORD || 'ianliu';
+const SITE_PASSWORD = process.env.SITE_PASSWORD || 'ian';
 const COOKIE_NAME = 'site-auth';
 
 export function middleware(request: NextRequest) {
@@ -32,7 +32,7 @@ function loginPage() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login - exb</title>
+  <title>Login - exp-banana</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -84,8 +84,8 @@ function loginPage() {
 </head>
 <body>
   <div class="card">
-    <h1>exb</h1>
-    <p>Enter password to continue</p>
+    <h1>exp-banana</h1>
+    <p>transform with EXP Banana</p>
     <p class="error" id="error">Incorrect password</p>
     <form id="form">
       <input type="password" id="password" placeholder="Password" autocomplete="current-password" autofocus />
