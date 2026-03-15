@@ -56,6 +56,46 @@ const GENERATE_DAILY_CAP_PER_IDENTITY = parsePositiveIntegerEnv(
   50000
 );
 
+// --- IP-based lifetime generation cap ---
+const IP_GENERATION_CAP = 5;
+const ACCESS_CODE = process.env.GENERATE_ACCESS_CODE ?? 'liu';
+
+interface IpCapStore {
+  counts: Map<string, number>;
+}
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __nanobananaIpCapStore: IpCapStore | undefined;
+}
+
+function getIpCapStore(): IpCapStore {
+  if (!globalThis.__nanobananaIpCapStore) {
+    globalThis.__nanobananaIpCapStore = { counts: new Map() };
+  }
+  return globalThis.__nanobananaIpCapStore;
+}
+
+function getIpFromRequest(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) {
+    const first = forwarded.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  return request.headers.get('x-real-ip')?.trim() || 'unknown';
+}
+
+function checkIpCap(ip: string): { allowed: boolean; used: number } {
+  const store = getIpCapStore();
+  const used = store.counts.get(ip) ?? 0;
+  return { allowed: used < IP_GENERATION_CAP, used };
+}
+
+function incrementIpCap(ip: string): void {
+  const store = getIpCapStore();
+  store.counts.set(ip, (store.counts.get(ip) ?? 0) + 1);
+}
+
 const ALLOWED_OVERRIDE_KEYS = new Set<keyof ElementOverrides>([
   'building_type',
   'materials',
@@ -198,6 +238,27 @@ export async function POST(request: Request) {
     sessionIdForLog = sessionId;
     projectIdForLog = projectId;
     analysisIdForLog = analysisId;
+
+    // Check access code — bypass IP cap if valid
+    const accessCode = typeof bodyRecord?.accessCode === 'string' ? bodyRecord.accessCode.trim() : '';
+    const hasValidCode = accessCode === ACCESS_CODE;
+
+    // IP-based lifetime generation cap (skip if valid access code)
+    if (!hasValidCode) {
+      const ip = getIpFromRequest(request);
+      const cap = checkIpCap(ip);
+      if (!cap.allowed) {
+        return NextResponse.json(
+          {
+            error: `Free generation limit reached (${IP_GENERATION_CAP}). Enter an access code to continue.`,
+            reason: 'ip_generation_cap',
+            used: cap.used,
+            limit: IP_GENERATION_CAP,
+          },
+          { status: 429 }
+        );
+      }
+    }
 
     const rate = await enforceRateLimit(
       request,
@@ -566,6 +627,11 @@ export async function POST(request: Request) {
         persisted: Boolean(persistedGenerationId),
       },
     });
+
+    // Increment IP generation counter on success (only for non-code users)
+    if (!hasValidCode) {
+      incrementIpCap(getIpFromRequest(request));
+    }
 
     return NextResponse.json({
       imageUrl: finalImageUrl,

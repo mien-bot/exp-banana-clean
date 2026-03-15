@@ -65,6 +65,9 @@ export default function BananaStudioPage() {
   const [currentPrompt, setCurrentPrompt] = useState("")
   const [generateError, setGenerateError] = useState<string | null>(null)
   const [historyKey, setHistoryKey] = useState(0)
+  const [accessCode, setAccessCode] = useState(() => {
+    return typeof window !== 'undefined' ? localStorage.getItem('nanobanana-access-code') ?? '' : ''
+  })
 
   const scrollToDemo = useCallback(() => {
     demoRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -194,6 +197,7 @@ export default function BananaStudioPage() {
           ...(analysisData ? { analysis: analysisData } : {}),
           projectId: resolvedProjectId,
           sessionId,
+          ...(accessCode ? { accessCode } : {}),
           settings: {
             elementOverrides: settings.elementOverrides,
             stylizationStrength: settings.stylizationStrength,
@@ -233,7 +237,7 @@ export default function BananaStudioPage() {
     } finally {
       setIsGenerating(false)
     }
-  }, [imageDataUrl, analysisData, projectId, sessionId])
+  }, [imageDataUrl, analysisData, projectId, sessionId, accessCode])
 
   const handleGenerate = useCallback((prompt: string, settings: GenerationSettings) => {
     generateImage(prompt, settings)
@@ -333,6 +337,24 @@ export default function BananaStudioPage() {
           </div>
         </section>
       </main>
+
+      {/* Access Code */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-4">
+        <div className="flex items-center gap-2 justify-end">
+          <input
+            type="password"
+            placeholder="Access code"
+            value={accessCode}
+            onChange={(e) => {
+              const val = e.target.value
+              setAccessCode(val)
+              localStorage.setItem('nanobanana-access-code', val)
+            }}
+            className="w-32 px-2 py-1 text-xs rounded border border-border/30 bg-muted/20 text-muted-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/30"
+          />
+        </div>
+      </div>
+
       <Footer />
     </div>
   )
