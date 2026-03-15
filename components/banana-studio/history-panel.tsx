@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { History, ImageIcon, Loader2, AlertCircle } from "lucide-react"
+import { History, ImageIcon, Loader2, AlertCircle, X, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -39,6 +39,17 @@ export function HistoryPanel({ sessionId, onSelectGeneration, currentProjectId }
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isExpanded, setIsExpanded] = useState(true)
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null)
+
+  // Close lightbox on Escape
+  useEffect(() => {
+    if (!lightboxImage) return
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxImage(null)
+    }
+    window.addEventListener("keydown", handleKey)
+    return () => window.removeEventListener("keydown", handleKey)
+  }, [lightboxImage])
 
   const fetchHistory = async () => {
     if (!sessionId) {
@@ -92,6 +103,7 @@ export function HistoryPanel({ sessionId, onSelectGeneration, currentProjectId }
   ).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 
   return (
+    <>
     <div className="h-full flex flex-col">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -156,7 +168,13 @@ export function HistoryPanel({ sessionId, onSelectGeneration, currentProjectId }
                     )}
                   >
                     <div className="flex gap-3">
-                      <div className="w-16 h-16 rounded-md overflow-hidden bg-muted flex-shrink-0">
+                      <div
+                        className="w-16 h-16 rounded-md overflow-hidden bg-muted flex-shrink-0 cursor-pointer ring-0 hover:ring-2 hover:ring-primary/50 transition-all"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setLightboxImage(gen.blobUrl)
+                        }}
+                      >
                         <img
                           src={gen.blobUrl}
                           alt="Generated"
@@ -186,5 +204,58 @@ export function HistoryPanel({ sessionId, onSelectGeneration, currentProjectId }
         )}
       </AnimatePresence>
     </div>
+
+    {/* Floating Lightbox */}
+    <AnimatePresence>
+      {lightboxImage && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8"
+          onClick={() => setLightboxImage(null)}
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 bg-background/70 backdrop-blur-md"
+            onClick={() => setLightboxImage(null)}
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="relative max-w-[90vw] max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setLightboxImage(null)}
+              className="absolute -top-3 -right-3 z-10 p-2 rounded-full bg-card border border-border/50 text-muted-foreground hover:text-foreground shadow-lg transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => {
+                const a = document.createElement('a')
+                a.href = lightboxImage!
+                a.download = `exb-history-${Date.now()}.png`
+                document.body.appendChild(a)
+                a.click()
+                document.body.removeChild(a)
+              }}
+              className="absolute -top-3 -right-14 z-10 p-2 rounded-full bg-card border border-border/50 text-muted-foreground hover:text-foreground shadow-lg transition-colors"
+            >
+              <Download className="h-4 w-4" />
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lightboxImage!}
+              alt="Full size preview"
+              className="max-w-[90vw] max-h-[90vh] object-contain rounded-2xl border border-border/50 shadow-2xl"
+            />
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+    </>
   )
 }

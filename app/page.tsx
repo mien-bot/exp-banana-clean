@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useCallback } from "react"
+import { useState, useRef, useCallback, useEffect } from "react"
 import { Header } from "@/components/banana-studio/header"
 import { Hero } from "@/components/banana-studio/hero"
 import { DemoSection } from "@/components/banana-studio/demo-section"
@@ -36,6 +36,8 @@ interface GenerationRecord {
 
 export default function BananaStudioPage() {
   const demoRef = useRef<HTMLElement>(null)
+  const promptRef = useRef<HTMLDivElement>(null)
+  const outputRef = useRef<HTMLElement>(null)
   const projectPromiseRef = useRef<Promise<string | undefined> | null>(null)
 
   // Generate a session ID for history tracking
@@ -243,11 +245,23 @@ export default function BananaStudioPage() {
     setGenerationPhase("complete")
   }, [])
 
+
+  // Auto-scroll to output section when generation starts
+  useEffect(() => {
+    if (isGenerating && outputRef.current) {
+      setTimeout(() => {
+        outputRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+      }, 300)
+    }
+  }, [isGenerating])
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
       <main>
         <Hero onUploadClick={scrollToDemo} />
+
+        <WorkflowSection />
 
         <DemoSection
           uploadedImage={uploadedImage}
@@ -261,11 +275,12 @@ export default function BananaStudioPage() {
           isGenerating={isGenerating}
           generateError={generateError}
           demoRef={demoRef}
+          promptRef={promptRef}
         />
 
         {/* Output Section — inline */}
         {(isGenerating || generatedImage) && (
-          <section className="py-12 relative">
+          <section ref={outputRef} className="py-12 relative">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
@@ -317,8 +332,6 @@ export default function BananaStudioPage() {
             </motion.div>
           </div>
         </section>
-
-        <WorkflowSection />
       </main>
       <Footer />
     </div>

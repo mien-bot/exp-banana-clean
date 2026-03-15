@@ -79,7 +79,7 @@ export function Hero({ onUploadClick }: HeroProps) {
           <Button
             size="lg"
             variant="outline"
-            className="border-border/50 bg-card/50 backdrop-blur-sm hover:bg-card/80 h-12 text-base"
+            className="border-border/50 bg-card/50 backdrop-blur-sm hover:bg-card/80 hover:text-yellow-400 h-12 text-base transition-colors"
             asChild
           >
             <a href="#workflow">View Workflow</a>
@@ -101,7 +101,7 @@ export function Hero({ onUploadClick }: HeroProps) {
             <div className="relative bg-card/80 backdrop-blur-xl border border-border/50 rounded-2xl p-6 shadow-2xl">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* Before image */}
-                <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-muted/50">
+                <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-muted/50 transition-all duration-300 hover:scale-[1.03] hover:shadow-xl hover:shadow-primary/10 cursor-pointer">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/sample-before.jpg"
@@ -114,7 +114,7 @@ export function Hero({ onUploadClick }: HeroProps) {
                 </div>
 
                 {/* JSON Analysis */}
-                <div className="relative rounded-lg overflow-hidden bg-muted/30 p-3 font-mono text-xs text-muted-foreground">
+                <div className="relative rounded-lg overflow-hidden bg-muted/30 p-3 font-mono text-xs text-muted-foreground transition-all duration-300 hover:scale-[1.03] hover:shadow-xl hover:shadow-accent/10 cursor-pointer">
                   <div className="space-y-1">
                     <div><span className="text-primary">{'{'}</span></div>
                     <div className="pl-3"><span className="text-accent">{'"building_type"'}</span>: <span className="text-foreground/70">{'"commercial complex"'}</span>,</div>
@@ -130,7 +130,7 @@ export function Hero({ onUploadClick }: HeroProps) {
                 </div>
 
                 {/* After image */}
-                <div className="relative aspect-[4/3] rounded-lg overflow-hidden">
+                <div className="relative aspect-[4/3] rounded-lg overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:shadow-xl hover:shadow-primary/10 cursor-pointer">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/sample-after.png"

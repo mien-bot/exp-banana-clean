@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { motion } from "framer-motion"
+import { motion, AnimatePresence } from "framer-motion"
+import { ChevronDown } from "lucide-react"
 import { RefreshCw, AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { UploadPanel } from "./upload-panel"
@@ -21,6 +22,7 @@ interface DemoSectionProps {
   isGenerating: boolean
   generateError?: string | null
   demoRef: React.RefObject<HTMLElement | null>
+  promptRef?: React.RefObject<HTMLDivElement | null>
 }
 
 export function DemoSection({
@@ -35,6 +37,7 @@ export function DemoSection({
   isGenerating,
   generateError,
   demoRef,
+  promptRef,
 }: DemoSectionProps) {
   // Local retry handlers
   const [retryKey, setRetryKey] = useState(0)
@@ -158,8 +161,33 @@ export function DemoSection({
             </div>
           </div>
 
+          {/* Flashing scroll-to-prompt arrow */}
+          <AnimatePresence>
+            {analysisData && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="flex justify-center py-4"
+              >
+                <button
+                  onClick={() => promptRef?.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className="group flex flex-col items-center gap-1 text-primary/80 hover:text-primary transition-colors"
+                >
+                  <span className="text-xs font-medium tracking-wide uppercase">Customize & Generate</span>
+                  <motion.div
+                    animate={{ y: [0, 6, 0] }}
+                    transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+                  >
+                    <ChevronDown className="h-6 w-6" />
+                  </motion.div>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* Prompt Controls — full width below */}
-          <div className="relative">
+          <div className="relative" ref={promptRef}>
             <div className="absolute -inset-1 bg-gradient-to-r from-accent/20 via-primary/20 to-accent/20 rounded-3xl blur-lg opacity-40" />
 
             <div className="relative bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-6 shadow-2xl">

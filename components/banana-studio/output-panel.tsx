@@ -301,7 +301,10 @@ export function OutputPanel({
       {/* Floating Lightbox */}
       <AnimatePresence>
         {lightboxImage && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8">
+          <div 
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8"
+            onClick={() => setLightboxImage(null)}
+          >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -315,6 +318,7 @@ export function OutputPanel({
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="relative max-w-[90vw] max-h-[90vh]"
+              onClick={(e) => e.stopPropagation()}
             >
               <button
                 onClick={() => setLightboxImage(null)}
@@ -365,7 +369,7 @@ function ImageCard({
   onImageClick: (url: string) => void
 }) {
   return (
-    <div className="relative aspect-video rounded-xl overflow-hidden border border-border/50 bg-muted/30 group">
+    <div className="relative aspect-video rounded-xl overflow-hidden border border-border/50 bg-muted/30 group transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-primary/10">
       {imageUrl ? (
         <>
           <motion.img
