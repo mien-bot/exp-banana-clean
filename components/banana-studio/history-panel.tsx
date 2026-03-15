@@ -234,13 +234,21 @@ export function HistoryPanel({ sessionId, onSelectGeneration, currentProjectId }
               <X className="h-4 w-4" />
             </button>
             <button
-              onClick={() => {
-                const a = document.createElement('a')
-                a.href = lightboxImage!
-                a.download = `exb-history-${Date.now()}.png`
-                document.body.appendChild(a)
-                a.click()
-                document.body.removeChild(a)
+              onClick={async () => {
+                try {
+                  const res = await fetch(lightboxImage!)
+                  const blob = await res.blob()
+                  const blobUrl = URL.createObjectURL(blob)
+                  const a = document.createElement('a')
+                  a.href = blobUrl
+                  a.download = `exb-history-${Date.now()}.png`
+                  document.body.appendChild(a)
+                  a.click()
+                  document.body.removeChild(a)
+                  URL.revokeObjectURL(blobUrl)
+                } catch {
+                  window.open(lightboxImage!, '_blank')
+                }
               }}
               className="absolute -top-3 -right-14 z-10 p-2 rounded-full bg-card border border-border/50 text-muted-foreground hover:text-foreground shadow-lg transition-colors"
             >
