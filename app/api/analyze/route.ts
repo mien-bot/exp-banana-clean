@@ -27,7 +27,7 @@ import { consumeDailyUsage, type UsageDecision } from '@/lib/usage-meter';
 
 // Use gemini-2.5-flash for vision analysis (2.0-flash lacks image analysis capability)
 const VISION_MODEL = 'gemini-2.5-flash';
-const MAX_OUTPUT_TOKENS = 1200;
+const MAX_OUTPUT_TOKENS = 2048;
 
 const ANALYZE_RATE_LIMIT_PER_MINUTE = parsePositiveIntegerEnv(
   'ANALYZE_RATE_LIMIT_PER_MINUTE',
