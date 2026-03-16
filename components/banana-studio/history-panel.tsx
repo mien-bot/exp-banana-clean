@@ -234,20 +234,29 @@ export function HistoryPanel({ sessionId, onSelectGeneration, currentProjectId }
               <X className="h-4 w-4" />
             </button>
             <button
-              onClick={async () => {
+              onClick={() => {
+                const url = lightboxImage!
+                let blobUrl: string | null = null
                 try {
-                  const res = await fetch(lightboxImage!)
-                  const blob = await res.blob()
-                  const blobUrl = URL.createObjectURL(blob)
+                  if (url.startsWith('data:')) {
+                    const [header, data] = url.split(',')
+                    const mime = header.match(/:(.*?);/)?.[1] || 'image/png'
+                    const binary = atob(data)
+                    const bytes = new Uint8Array(binary.length)
+                    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+                    const blob = new Blob([bytes], { type: mime })
+                    blobUrl = URL.createObjectURL(blob)
+                  } else {
+                    blobUrl = url
+                  }
                   const a = document.createElement('a')
                   a.href = blobUrl
                   a.download = `exb-history-${Date.now()}.png`
                   document.body.appendChild(a)
                   a.click()
                   document.body.removeChild(a)
-                  URL.revokeObjectURL(blobUrl)
-                } catch {
-                  window.open(lightboxImage!, '_blank')
+                } finally {
+                  if (blobUrl && blobUrl !== url) URL.revokeObjectURL(blobUrl)
                 }
               }}
               className="absolute -top-3 -right-14 z-10 p-2 rounded-full bg-card border border-border/50 text-muted-foreground hover:text-foreground shadow-lg transition-colors"

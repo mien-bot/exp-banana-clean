@@ -346,21 +346,29 @@ export function OutputPanel({
   )
 }
 
-async function downloadImage(url: string, filename: string) {
+function downloadImage(url: string, filename: string) {
+  let blobUrl: string | null = null
   try {
-    const res = await fetch(url)
-    const blob = await res.blob()
-    const blobUrl = URL.createObjectURL(blob)
+    // Handle data URLs by converting directly to blob
+    if (url.startsWith('data:')) {
+      const [header, data] = url.split(',')
+      const mime = header.match(/:(.*?);/)?.[1] || 'image/png'
+      const binary = atob(data)
+      const bytes = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+      const blob = new Blob([bytes], { type: mime })
+      blobUrl = URL.createObjectURL(blob)
+    } else {
+      blobUrl = url
+    }
     const a = document.createElement('a')
     a.href = blobUrl
     a.download = filename
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
-    URL.revokeObjectURL(blobUrl)
-  } catch {
-    // Fallback: open in new tab
-    window.open(url, '_blank')
+  } finally {
+    if (blobUrl && blobUrl !== url) URL.revokeObjectURL(blobUrl)
   }
 }
 
