@@ -271,7 +271,9 @@ async function downloadImage(url: string, filename: string) {
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
       blob = new Blob([bytes], { type: mime })
     } else {
-      const response = await fetch(url)
+      // Proxy through our API to avoid CORS issues with R2/external URLs
+      const proxyUrl = `/api/download?url=${encodeURIComponent(url)}`
+      const response = await fetch(proxyUrl)
       blob = await response.blob()
     }
     blobUrl = URL.createObjectURL(blob)
@@ -284,6 +286,6 @@ async function downloadImage(url: string, filename: string) {
   } catch (err) {
     console.error('Download failed:', err)
   } finally {
-    if (blobUrl) URL.revokeObjectURL(blobUrl)
+    if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl!), 1000)
   }
 }
