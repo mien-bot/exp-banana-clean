@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { History, ImageIcon, Loader2, AlertCircle, X, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -205,74 +206,84 @@ export function HistoryPanel({ sessionId, onSelectGeneration, currentProjectId }
       </AnimatePresence>
     </div>
 
-    {/* Floating Lightbox */}
-    <AnimatePresence>
-      {lightboxImage && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8"
-          onClick={() => setLightboxImage(null)}
-        >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-background/70 backdrop-blur-md"
+    {/* Floating Lightbox — portaled to body to escape backdrop-filter containing block */}
+    {typeof document !== 'undefined' && createPortal(
+      <AnimatePresence>
+        {lightboxImage && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8"
             onClick={() => setLightboxImage(null)}
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="relative max-w-[90vw] max-h-[90vh]"
-            onClick={(e) => e.stopPropagation()}
           >
-            <button
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-background/70 backdrop-blur-md"
               onClick={() => setLightboxImage(null)}
-              className="absolute -top-3 -right-3 z-10 p-2 rounded-full bg-card border border-border/50 text-muted-foreground hover:text-foreground shadow-lg transition-colors"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => {
-                const url = lightboxImage!
-                let blobUrl: string | null = null
-                try {
-                  if (url.startsWith('data:')) {
-                    const [header, data] = url.split(',')
-                    const mime = header.match(/:(.*?);/)?.[1] || 'image/png'
-                    const binary = atob(data)
-                    const bytes = new Uint8Array(binary.length)
-                    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-                    const blob = new Blob([bytes], { type: mime })
-                    blobUrl = URL.createObjectURL(blob)
-                  } else {
-                    blobUrl = url
-                  }
-                  const a = document.createElement('a')
-                  a.href = blobUrl
-                  a.download = `exb-history-${Date.now()}.png`
-                  document.body.appendChild(a)
-                  a.click()
-                  document.body.removeChild(a)
-                } finally {
-                  if (blobUrl && blobUrl !== url) URL.revokeObjectURL(blobUrl)
-                }
-              }}
-              className="absolute -top-3 -right-14 z-10 p-2 rounded-full bg-card border border-border/50 text-muted-foreground hover:text-foreground shadow-lg transition-colors"
-            >
-              <Download className="h-4 w-4" />
-            </button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={lightboxImage!}
-              alt="Full size preview"
-              className="max-w-[90vw] max-h-[90vh] object-contain rounded-2xl border border-border/50 shadow-2xl"
             />
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="relative max-w-[90vw] max-h-[90vh]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={() => setLightboxImage(null)}
+                className="absolute -top-3 -right-3 z-10 p-2 rounded-full bg-card border border-border/50 text-muted-foreground hover:text-foreground shadow-lg transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <button
+                onClick={async () => {
+                  await downloadImage(lightboxImage!, `exb-history-${Date.now()}.png`)
+                }}
+                className="absolute -top-3 -right-14 z-10 p-2 rounded-full bg-card border border-border/50 text-muted-foreground hover:text-foreground shadow-lg transition-colors"
+              >
+                <Download className="h-4 w-4" />
+              </button>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={lightboxImage!}
+                alt="Full size preview"
+                className="max-w-[90vw] max-h-[90vh] object-contain rounded-2xl border border-border/50 shadow-2xl"
+              />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>,
+      document.body
+    )}
     </>
   )
+}
+
+async function downloadImage(url: string, filename: string) {
+  let blobUrl: string | null = null
+  try {
+    let blob: Blob
+    if (url.startsWith('data:')) {
+      const [header, data] = url.split(',')
+      const mime = header.match(/:(.*?);/)?.[1] || 'image/png'
+      const binary = atob(data)
+      const bytes = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+      blob = new Blob([bytes], { type: mime })
+    } else {
+      const response = await fetch(url)
+      blob = await response.blob()
+    }
+    blobUrl = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = blobUrl
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+  } catch (err) {
+    console.error('Download failed:', err)
+  } finally {
+    if (blobUrl) URL.revokeObjectURL(blobUrl)
+  }
 }
