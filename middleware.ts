@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const SITE_PASSWORD = process.env.SITE_PASSWORD || 'ian';
+const SITE_PASSWORD = process.env.SITE_PASSWORD || '';
 const COOKIE_NAME = 'site-auth';
 
 export function middleware(request: NextRequest) {

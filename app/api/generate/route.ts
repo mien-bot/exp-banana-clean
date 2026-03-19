@@ -58,7 +58,7 @@ const GENERATE_DAILY_CAP_PER_IDENTITY = parsePositiveIntegerEnv(
 
 // --- IP-based lifetime generation cap ---
 const IP_GENERATION_CAP = 5;
-const ACCESS_CODE = process.env.GENERATE_ACCESS_CODE ?? 'liu';
+const ACCESS_CODE = process.env.GENERATE_ACCESS_CODE ?? '';
 
 interface IpCapStore {
   counts: Map<string, number>;
